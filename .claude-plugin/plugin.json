@@ -1,0 +1,9 @@
+{
+  "name": "sec-skills",
+  "version": "0.1.0",
+  "description": "Skills for technical security decisions: access control, data protection, supply chain. No skills yet.",
+  "author": {
+    "name": "Giovanni Costagliola"
+  },
+  "license": "MIT"
+}
