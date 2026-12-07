@@ -31,7 +31,7 @@ claude --plugin-dir .
 
 ```sh
 claude plugin validate .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.1.0-rc.1 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.1.0 filierai-hub check plugin --root .
 ```
 
 `PRINCIPLES.md` is a generated copy of the shared principles; regenerate it, never edit it. `filierai.yml`
