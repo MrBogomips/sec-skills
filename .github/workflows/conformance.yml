@@ -15,6 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Conformance checks
-        uses: MrBogomips/filierai-hub@v0.1.0
+        uses: MrBogomips/filierai-hub@v0.2.0
         with:
           mode: plugin

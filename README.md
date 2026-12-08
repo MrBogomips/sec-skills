@@ -4,14 +4,23 @@ Claude Code plugin with skills for technical security decisions: access control,
 
 ## Status
 
-Version 0.1.0 is the empty, conformant skeleton: manifest, declaration, shared principles and CI. It ships no
-skills yet. Planned skills:
+| Skill | Topic | Status |
+|-------|-------|--------|
+| `supply-chain` | where the code you run comes from | survey and checks, .NET (NuGet) only |
+| `access-control` | authentication, authorization, identity provider | planned |
+| `data-protection` | data protection, audit trail | planned |
 
-| Skill | Topic |
-|-------|-------|
-| `access-control` | authentication, authorization, identity provider |
-| `data-protection` | data protection, audit trail |
-| `supply-chain` | where the code you run comes from |
+### supply-chain
+
+Describes a .NET project's direct dependencies (version, source, license, where each is declared) without judging
+them, and checks five rules: versions fixed in the repository (SEC-S1), packages restored only from declared sources
+(SEC-S2), a new source backed by an accepted decision (SEC-S3), package source mapping when there is more than one
+source (SEC-S4), and the SDK version fixed in `global.json` (SEC-S5). The project's choices live in
+`.sec-skills/supply-chain.md`; the checks run from a copy of the script in `.sec-skills/scripts/`, so CI needs only
+Python 3.9 or later.
+
+Every report opens with what it does not cover. It does not scan for known vulnerabilities, produce an SBOM, judge
+licenses, read transitive dependencies (except through lock files) or check CI actions and container images.
 
 ## Scope
 
@@ -31,7 +40,8 @@ claude --plugin-dir .
 
 ```sh
 claude plugin validate .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.1.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.2.0 filierai-hub check plugin --root .
+python3 -m unittest discover -s tests/supply_chain
 ```
 
 `PRINCIPLES.md` is a generated copy of the shared principles; regenerate it, never edit it. `filierai.yml`

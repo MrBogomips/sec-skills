@@ -6,7 +6,8 @@ This file provides guidance to coding agents working in this repository. `CLAUDE
 
 `sec-skills` is a Claude Code **plugin** for technical security decisions: access control, data protection and
 supply chain. The product is skill content (Markdown instructions plus bundled references and scripts), not an
-application: there is no build step. The plugin currently ships no skills.
+application: there is no build step. It ships the `supply-chain` skill; `access-control` and `data-protection`
+are planned.
 
 ## Layout
 
@@ -29,8 +30,9 @@ application: there is no build step. The plugin currently ships no skills.
 
 ```sh
 claude plugin validate .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.1.0 filierai-hub check plugin --root .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.1.0 filierai-hub generate principles --out PRINCIPLES.md
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.2.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.2.0 filierai-hub generate principles --out PRINCIPLES.md
+python3 -m unittest discover -s tests/supply_chain
 ```
 
 Use the same hub tag in the CI workflow and in these commands.

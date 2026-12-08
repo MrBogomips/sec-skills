@@ -1,7 +1,7 @@
 {
   "name": "sec-skills",
   "version": "0.1.0",
-  "description": "Skills for technical security decisions: access control, data protection, supply chain. No skills yet.",
+  "description": "Skills for technical security decisions: access control, data protection, supply chain. Ships supply-chain: survey and checks of .NET dependencies and package sources.",
   "author": {
     "name": "Giovanni Costagliola"
   },
