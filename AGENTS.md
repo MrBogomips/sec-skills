@@ -29,8 +29,8 @@ application: there is no build step. The plugin currently ships no skills.
 
 ```sh
 claude plugin validate .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.1.0 filierai-hub check plugin --root .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.1.0 filierai-hub generate principles --out PRINCIPLES.md
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.2.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.2.0 filierai-hub generate principles --out PRINCIPLES.md
 ```
 
 Use the same hub tag in the CI workflow and in these commands.
