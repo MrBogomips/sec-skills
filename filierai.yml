@@ -1,4 +1,8 @@
 contract: "0.3"
 principles: "0.3"
 taxonomy: "0.5"
-skills: {}
+skills:
+  supply-chain:
+    capabilities: [C1, C2, C4, C7]
+    rule_prefixes: [SEC-S]
+    nodes: [security.supply-chain]
