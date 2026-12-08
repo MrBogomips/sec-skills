@@ -24,9 +24,9 @@ Read `.sec-skills/supply-chain.md`. If it is missing, propose it from [assets/su
 
 - `sources`: every source the repository's `nuget.config` files declare today, with `origin: setup`.
 - `sdk_roll_forward`: the value in `global.json` (`patch` if absent).
-- `pinning`: ask the person once, recommending `exact-version` when the project has no lock files and `lock-file`
-  when it has them; the variants and their trade-offs are in SEC-S1 of
-  [references/rules.md](references/rules.md). Do not choose for them.
+- `pinning`: ask the person once, with your recommendation: `exact-version` when the project has no lock files,
+  `lock-file` when it has them. The variants and their trade-offs are in SEC-S1 of
+  [references/rules.md](references/rules.md). The person chooses; take your recommendation only when they say so.
 
 Propose also the copy of `scripts/supply_chain.py` at `.sec-skills/scripts/supply_chain.py`, which the checks run.
 Show both files as a diff and write them only after the person agrees. If a copy exists and its `SCRIPT_VERSION`

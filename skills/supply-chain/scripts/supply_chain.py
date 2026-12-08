@@ -512,10 +512,12 @@ def not_covered(repo: Repo) -> list[str]:
 
 
 def _home_relative(path: Path) -> str:
-    try:
-        return "~/" + path.resolve().relative_to(Path.home().resolve()).as_posix()
-    except ValueError:
-        return path.as_posix()
+    for candidate, home in ((path, Path.home()), (path.resolve(), Path.home().resolve())):
+        try:
+            return "~/" + candidate.relative_to(home).as_posix()
+        except ValueError:
+            continue
+    return path.as_posix()
 
 
 def survey(repo: Repo, tailoring: str, cache: Path) -> str:
