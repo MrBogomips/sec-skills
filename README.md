@@ -19,6 +19,13 @@ source (SEC-S4), and the SDK version fixed in `global.json` (SEC-S5). The projec
 `.sec-skills/supply-chain.md`; the checks run from a copy of the script in `.sec-skills/scripts/`, so CI needs only
 Python 3.9 or later.
 
+On a pull request, `select --since <base>` reads the diff and says which checks the change needs: a check runs only
+when a file it reads changed (project files, lock files, `global.json`, `nuget.config`, scripts and workflows). The
+full run of every check belongs to a scheduled job and to the integration branch.
+
+When `HARNESS_TRACE_DIR` names a folder, the script appends one event per run to `sec-skills.jsonl` there: names,
+times and outcome only.
+
 Every report opens with what it does not cover. It does not scan for known vulnerabilities, produce an SBOM, judge
 licenses, read transitive dependencies (except through lock files) or check CI actions and container images.
 
@@ -40,7 +47,7 @@ claude --plugin-dir .
 
 ```sh
 claude plugin validate .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.2.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.0 filierai-hub check plugin --root .
 python3 -m unittest discover -s tests/supply_chain
 ```
 

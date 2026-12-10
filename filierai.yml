@@ -1,8 +1,13 @@
-contract: "0.3"
-principles: "0.3"
-taxonomy: "0.5"
+contract: "0.4"
+principles: "0.5"
+taxonomy: "0.6"
 skills:
   supply-chain:
-    capabilities: [C1, C2, C4, C7]
+    capabilities: [C1, C2, C4, C7, C9]
     rule_prefixes: [SEC-S]
     nodes: [security.supply-chain]
+known_deviations:
+  - skill: supply-chain
+    capability: C9
+    reason: the script writes an event for each of its runs; the skill's own run, which covers the whole conversation, writes none
+    closed_by: an event written at the end of the skill's run, with its phases

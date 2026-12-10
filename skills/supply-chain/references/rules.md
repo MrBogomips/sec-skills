@@ -10,6 +10,10 @@ machine that runs it.
 
 This version covers .NET projects restored with NuGet.
 
+The checks realize the efficiency patterns EFF-1 (selection by blast radius) and EFF-4 (repetitive work goes to
+scripts): on a pull request a check runs only when a file it reads changed, and every check runs in full on a
+schedule and on the integration branch.
+
 ## SEC-S1 · medium
 
 Every direct dependency resolves to one version fixed in the repository.
@@ -27,7 +31,8 @@ Every direct dependency resolves to one version fixed in the repository.
   - `lock-file`: every project with packages commits `packages.lock.json`, and `RestorePackagesWithLockFile` and
     `RestoreLockedMode` are `true`. This also fixes transitive dependencies; a floating version is allowed because
     the lock file fixes what it resolves to.
-- **Verified by:** check `pinned-versions`.
+- **Verified by:** check `pinned-versions`, selected by the diff on a pull request and run in full on a schedule
+  (EFF-1, EFF-4).
 
 ## SEC-S2 · medium
 
@@ -40,7 +45,8 @@ Packages are restored only from sources declared in the tailoring.
 - **Does not apply to:** the offline folders the SDK adds by itself; credentials for a source, which belong to the
   project's secrets and configuration.
 - **Variants:** none.
-- **Verified by:** check `declared-sources`.
+- **Verified by:** check `declared-sources`, selected by the diff on a pull request and run in full on a
+  schedule (EFF-1, EFF-4).
 
 ## SEC-S3 · medium
 
@@ -50,8 +56,9 @@ A source added after setup cites the decision that accepted it.
 - **Does not apply to:** sources recorded when the tailoring was created (`origin: setup`): they describe what the
   project already used.
 - **Variants:** none.
-- **Verified by:** check `declared-sources`, for the presence of the `decision` field. Reviewer criterion for the
-  rest: the cited identifier resolves to a decision with status accepted in the project's decision register.
+- **Verified by:** check `declared-sources` (EFF-1, EFF-4), for the presence of the `decision` field. Reviewer
+  criterion for the rest: the cited identifier resolves to a decision with status accepted in the project's decision
+  register.
 
 ## SEC-S4 · high
 
@@ -61,7 +68,8 @@ With more than one source, package source mapping assigns every source its packa
   are two or more.
 - **Does not apply to:** a project restored from a single source.
 - **Variants:** none.
-- **Verified by:** check `declared-sources`: every effective source has an entry in `<packageSourceMapping>`.
+- **Verified by:** check `declared-sources` (EFF-1, EFF-4): every effective source has an entry in
+  `<packageSourceMapping>`.
 - **Why high:** without mapping, NuGet takes a package from any source that has it, so a package published on a
   public source under an internal package's name can replace it.
 
@@ -74,4 +82,5 @@ The SDK version and its roll-forward policy are fixed in global.json, as the tai
 - **Variants** (tailoring key `sdk_roll_forward`): any `rollForward` value of `global.json` (`patch`, `feature`,
   `minor`, `major`, `latestPatch`, `latestFeature`, `latestMinor`, `latestMajor`, `disable`). Without
   `rollForward`, `global.json` means `patch`.
-- **Verified by:** check `toolchain`.
+- **Verified by:** check `toolchain`, selected by the diff on a pull request and run in full on a schedule
+  (EFF-1, EFF-4).

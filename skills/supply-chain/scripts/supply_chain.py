@@ -7,8 +7,10 @@ Standard library only, Python 3.9 or later.
 
     supply_chain.py survey [--root DIR] [--tailoring FILE] [--packages-dir DIR] [--out FILE]
     supply_chain.py check {pinned-versions|declared-sources|toolchain} [--root DIR] [--tailoring FILE]
+    supply_chain.py select --since REF [--root DIR] [--tailoring FILE]
 
-Exit status: 0 no findings on the rules verified (or survey written), 1 findings, 2 not run.
+Exit status: 0 no findings on the rules verified (or survey written, or selection printed), 1 findings, 2 not run.
+When HARNESS_TRACE_DIR names an absolute folder, every run appends one event to sec-skills.jsonl there.
 """
 
 from __future__ import annotations
@@ -20,11 +22,15 @@ import os
 import re
 import subprocess
 import sys
+import time
 import xml.parsers.expat
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SCRIPT_VERSION = "0.2.0"
+SCRIPT_VERSION = "0.3.0"
+PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.2.0"
+SKILL_NAME, SCRIPT_PATH = "supply-chain", "skills/supply-chain/scripts/supply_chain.py"
+TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 DEFAULT_TAILORING = ".sec-skills/supply-chain.md"
 EXIT_CLEAN, EXIT_FINDINGS, EXIT_NOT_RUN = 0, 1, 2
 
@@ -726,9 +732,78 @@ def check_report(name: str, repo: Repo, tailoring: str, findings: list[Finding] 
     return "\n".join(out)
 
 
+# ---------------------------------------------------------------------------- check selection
+
+LOCK_FILE = "packages.lock.json"
+SELECT_ALL_PREFIX = ".sec-skills/"   # the tailoring and the script copy: a change there can change every check
+
+
+def _reads(check: str, rel: str) -> bool:
+    """Whether a check reads this path: the checks read nothing else, so other paths cannot change their outcome."""
+    name = rel.rsplit("/", 1)[-1].lower()
+    msbuild = name.endswith(PROJECT_SUFFIXES) or name in MSBUILD_FILES
+    if check == "pinned-versions":
+        return msbuild or name in ("global.json", "dotnet-tools.json", LOCK_FILE)
+    if check == "declared-sources":
+        return msbuild or name == "nuget.config" or name.endswith(SCRIPT_SUFFIXES)
+    return name == "global.json"
+
+
+def changed_files(root: Path, since: str) -> list[str] | None:
+    """Paths changed since a ref, working tree and untracked files included; None when git cannot tell."""
+    try:
+        diff = subprocess.run(["git", "-C", str(root), "diff", "--name-only", "--no-renames", since, "--"],
+                              capture_output=True, text=True, check=True).stdout
+        new = subprocess.run(["git", "-C", str(root), "ls-files", "--others", "--exclude-standard"],
+                             capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return sorted({line for line in (diff + new).splitlines() if line})
+
+
+def select(root: Path, since: str, tailoring: str) -> dict:
+    """Which checks the change since a ref needs (EFF-1). Anything uncertain selects every check."""
+    changed = changed_files(root, since)
+    if changed is None:
+        return {**{c: True for c in CHECKS}, "reason": f"diff not computed against {since}: every check runs"}
+    if any(f.startswith(SELECT_ALL_PREFIX) or f == tailoring for f in changed):
+        return {**{c: True for c in CHECKS}, "reason": "tailoring or script copy changed: every check runs"}
+    chosen = {c: any(_reads(c, f) for f in changed) for c in CHECKS}
+    read = sum(1 for f in changed if any(_reads(c, f) for c in CHECKS))
+    return {**chosen, "reason": f"{len(changed)} files changed since {since}, {read} read by the checks"}
+
+
+# ---------------------------------------------------------------------------- execution traces
+
+def write_trace(start: dt.datetime, elapsed_ms: int, code: int, extra: dict) -> None:
+    """Append one event to $HARNESS_TRACE_DIR/sec-skills.jsonl. A trace that cannot be written is dropped."""
+    folder = os.environ.get(TRACE_VARIABLE, "")
+    if not folder or not os.path.isabs(folder):
+        return
+    outcome = {EXIT_CLEAN: "ok", EXIT_FINDINGS: "failed"}.get(code, "not_run")
+    event = {"plugin": PLUGIN_NAME, "version": PLUGIN_VERSION, "skill": SKILL_NAME, "script": SCRIPT_PATH,
+             "start": start.strftime("%Y-%m-%dT%H:%M:%S.") + f"{start.microsecond // 1000:03d}Z",
+             "duration_ms": elapsed_ms, "outcome": outcome, **extra}
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, f"{PLUGIN_NAME}.jsonl"), "ab") as trace:
+            trace.write(json.dumps(event, ensure_ascii=False).encode("utf-8") + b"\n")
+    except Exception:  # noqa: BLE001 - the trace never changes what the script does
+        return
+
+
 # ---------------------------------------------------------------------------- command line
 
 def main(argv: list[str] | None = None) -> int:
+    start, clock = dt.datetime.now(dt.timezone.utc), time.monotonic()
+    args = parse_args(argv)
+    code = run(args)
+    extra = {"command": args.command, **({"check": args.name} if args.command == "check" else {})}
+    write_trace(start, int((time.monotonic() - clock) * 1000), code, extra)
+    return code
+
+
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     s = sub.add_parser("survey", help="describe the direct dependencies, without judging")
@@ -736,11 +811,20 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--out", help="write the report to this file instead of standard output")
     c = sub.add_parser("check", help="run one check")
     c.add_argument("name", choices=sorted(CHECKS))
-    for p in (s, c):
+    e = sub.add_parser("select", help="say which checks the change since a ref needs, as name=true|false lines")
+    e.add_argument("--since", required=True, help="git ref of the last verification, e.g. the pull request's base")
+    for p in (s, c, e):
         p.add_argument("--root", default=".", help="project root (default: current folder)")
         p.add_argument("--tailoring", default=DEFAULT_TAILORING, help=f"tailoring file (default: {DEFAULT_TAILORING})")
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def run(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve()
+    if args.command == "select":
+        sys.stdout.write("".join(f"{k}={str(v).lower() if isinstance(v, bool) else v}\n"
+                                 for k, v in select(root, args.since, args.tailoring).items()))
+        return EXIT_CLEAN
     tail_path = (root / args.tailoring) if not Path(args.tailoring).is_absolute() else Path(args.tailoring)
     tail_label = args.tailoring if tail_path.is_file() else "none"
     repo = scan(root)

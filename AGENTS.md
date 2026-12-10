@@ -30,8 +30,8 @@ are planned.
 
 ```sh
 claude plugin validate .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.2.0 filierai-hub check plugin --root .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.2.0 filierai-hub generate principles --out PRINCIPLES.md
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.0 filierai-hub generate principles --out PRINCIPLES.md
 python3 -m unittest discover -s tests/supply_chain
 ```
 
