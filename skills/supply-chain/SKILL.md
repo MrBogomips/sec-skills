@@ -13,14 +13,23 @@ root. The script does the reading: run it and deliver what it prints, do not red
 ```sh
 python3 "${CLAUDE_SKILL_DIR}/scripts/supply_chain.py" survey               # describe, no judgement
 python3 .sec-skills/scripts/supply_chain.py check <check-id>               # one check, see references/checks.md
+python3 .sec-skills/scripts/supply_chain.py select --since <ref>           # which checks a change needs
 ```
+
+When the environment variable `HARNESS_TRACE_DIR` names a folder, the script appends one event per run to
+`sec-skills.jsonl` there: names, times and outcome, nothing of the project. Without it the script writes nothing.
 
 This version reads NuGet only. Other ecosystems the script finds are listed as not covered; never fill the gap
 from memory.
 
 ## 1. Tailoring and script copy
 
-Read `.sec-skills/supply-chain.md`. If it is missing, propose it from [assets/supply-chain.md](assets/supply-chain.md):
+Read `.sec-skills/supply-chain.md`. The values the checks read are the keys of its YAML front matter; the body is
+notes for people and no script reads it. If the file holds its values in an earlier form (no front matter, or keys
+in a block of the body), rewrite it with those values as front matter keys, keep every value and the notes, show
+the diff and tell the person. Whenever the skill rewrites the file, it keeps the keys it does not know.
+
+If the file is missing, propose it from [assets/supply-chain.md](assets/supply-chain.md):
 
 - `sources`: every source the repository's `nuget.config` files declare today, with `origin: setup`.
 - `sdk_roll_forward`: the value in `global.json` (`patch` if absent).
@@ -51,8 +60,21 @@ and report each outcome with the words the script prints: `failed`, `no findings
 `not run: <reason>`. Never write "passed", "green", "secure" or an overall verdict, and never count a check that
 did not run as clean. Give the findings table as printed, then propose fixes as diffs.
 
-To run the checks in CI, propose one step per check, so that each keeps its own exit status. Changing the pipeline
-itself is the job of the project's CI tooling.
+A verification is sized to the change it checks, and the full one moves, it does not disappear:
+
+- **On a pull request** (EFF-1, EFF-4): run `select --since <base>` first. It reads the diff and prints one
+  `<check-id>=true|false` line per check, plus `reason=`; a check runs only when a file it reads changed (project
+  and MSBuild files, lock files, `global.json`, `dotnet-tools.json`, `nuget.config`, scripts and CI workflows). A
+  change to the tailoring or to the script copy, an unknown ref or a diff that cannot be computed selects every
+  check. A check left out is reported as not run, never as clean.
+- **Full run:** every check, on a schedule (for example nightly) and on every push to the integration branch. A
+  defect that the full run finds after a pull request left the check out is a scope miss: report it as such, with
+  the path the selection missed.
+
+To run the checks in CI, propose one step per check, so that each keeps its own exit status, each gated on the
+`select` output on pull requests and unconditional on the scheduled and push runs. Do not filter the workflow with
+`paths:`: a required check would then wait forever on a pull request that touches none of them. Changing the
+pipeline itself is the job of the project's CI tooling.
 
 ## 4. A new package source
 

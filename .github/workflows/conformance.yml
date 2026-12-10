@@ -15,6 +15,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Conformance checks
-        uses: MrBogomips/filierai-hub@v0.2.0
+        uses: MrBogomips/filierai-hub@v0.3.0
         with:
           mode: plugin
+
+  traces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Write traces with the skill's script
+        env:
+          HARNESS_TRACE_DIR: ${{ github.workspace }}/.traces
+        run: |
+          script="$GITHUB_WORKSPACE/skills/supply-chain/scripts/supply_chain.py"
+          project="$(mktemp -d)"
+          python "$script" survey --root "$project" > /dev/null
+          status=0
+          python "$script" check toolchain --root "$project" > /dev/null || status=$?
+          test "$status" -eq 2
+          python "$script" select --since HEAD --root "$project" > /dev/null
+          test -s .traces/sec-skills.jsonl
+      - name: Trace format
+        uses: MrBogomips/filierai-hub@v0.3.0
+        with:
+          mode: traces
+          traces-path: .traces
